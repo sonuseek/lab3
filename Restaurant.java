@@ -1,8 +1,11 @@
 package lab3;
 
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class Restaurant {
@@ -16,10 +19,15 @@ public class Restaurant {
         AtomicInteger nextOrderId = new AtomicInteger(1);
         Order closingSignal = new Order(0, List.of());
 
+        Map<Equipment, Semaphore> equipment = new EnumMap<>(Equipment.class);
+        equipment.put(Equipment.PREP_TABLE, new Semaphore(2, true));
+        equipment.put(Equipment.STOVE, new Semaphore(1, true));
+        equipment.put(Equipment.OVEN, new Semaphore(1, true));
+
         Cook[] cooks = new Cook[cookCount];
         Thread[] cookThreads = new Thread[cookCount];
         for (int i = 0; i < cookCount; i++) {
-            cooks[i] = new Cook(orders, closingSignal);
+            cooks[i] = new Cook(orders, closingSignal, equipment);
             cookThreads[i] = new Thread(cooks[i], "Cook-" + (i + 1));
             cookThreads[i].start();
         }
